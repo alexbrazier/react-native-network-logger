@@ -19,6 +19,7 @@ If this project has helped you out, please support us with a star 🌟.
 - View network requests made with in app viewer
 - Debug network requests on release builds
 - Individually view request/response headers and body
+- Search across request and response details
 - Copy or share headers, body or full request
 - Share cURL representation of request
 - Zero native or JavaScript dependencies
