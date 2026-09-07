@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import { backHandlerSet } from '../backHandler';
 import ResultItem from './ResultItem';
 import Header from './Header';
 import Button from './Button';
+import RequestDetailsSearch from './RequestDetailsSearch';
 
 interface Props {
   request: NetworkRequestInfo;
@@ -89,6 +90,36 @@ const RequestDetails: React.FC<Props> = ({ request, onClose }) => {
   }, [request]);
 
   const requestBody = request.getRequestBody(!!request.gqlOperation);
+  const searchSections = useMemo(
+    () => [
+      {
+        key: 'requestSummary',
+        label: 'Request Summary',
+        content: `${request.method} ${request.url}\nStatus: ${request.status}\nDuration: ${request.duration}ms`,
+      },
+      {
+        key: 'requestHeaders',
+        label: 'Request Headers',
+        content: JSON.stringify(request.requestHeaders || {}, null, 2),
+      },
+      {
+        key: 'requestBody',
+        label: 'Request Body',
+        content: requestBody,
+      },
+      {
+        key: 'responseHeaders',
+        label: 'Response Headers',
+        content: JSON.stringify(request.responseHeaders || {}, null, 2),
+      },
+      {
+        key: 'responseBody',
+        label: 'Response Body',
+        content: responseBody,
+      },
+    ],
+    [request, requestBody, responseBody]
+  );
 
   const getFullRequest = () => {
     let response;
@@ -111,6 +142,7 @@ const RequestDetails: React.FC<Props> = ({ request, onClose }) => {
     <View style={styles.container}>
       <ResultItem request={request} style={styles.info} />
       <ScrollView style={styles.scrollView} nestedScrollEnabled>
+        <RequestDetailsSearch sections={searchSections} />
         <Headers title="Request Headers" headers={request.requestHeaders} />
         <Header shareContent={requestBody}>Request Body</Header>
         <LargeText>{requestBody}</LargeText>
