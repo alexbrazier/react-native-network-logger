@@ -16,7 +16,6 @@ type XHR = {
 export default class Logger {
   private requests: NetworkRequestInfo[] = [];
   private pausedRequests: NetworkRequestInfo[] = [];
-  private xhrIdMap: Map<number, () => number> = new Map();
   private maxRequests: number = LOGGER_MAX_REQUESTS;
   private refreshRate: number = LOGGER_REFRESH_RATE;
   private latestRequestUpdatedAt: number = 0;
@@ -47,9 +46,9 @@ export default class Logger {
 
   private getRequest = (xhrIndex?: number) => {
     if (xhrIndex === undefined) return undefined;
-    if (!this.xhrIdMap.has(xhrIndex)) return undefined;
-    const index = this.xhrIdMap.get(xhrIndex)!();
-    return (this.paused ? this.pausedRequests : this.requests)[index];
+    const requests = this.paused ? this.pausedRequests : this.requests;
+    const id = String(xhrIndex);
+    return requests.find((request) => request.id === id);
   };
 
   private updateRequest = (
@@ -82,11 +81,6 @@ export default class Logger {
     }
 
     xhr._index = nextXHRId++;
-    this.xhrIdMap.set(xhr._index, () => {
-      return (this.paused ? this.pausedRequests : this.requests).findIndex(
-        (r) => r.id === `${xhr._index}`
-      );
-    });
 
     const newRequest = new NetworkRequestInfo(
       `${xhr._index}`,
@@ -266,7 +260,6 @@ export default class Logger {
     nextXHRId = 0;
     this.enabled = false;
     this.paused = false;
-    this.xhrIdMap.clear();
     this.maxRequests = LOGGER_MAX_REQUESTS;
     this.refreshRate = LOGGER_REFRESH_RATE;
     this.ignoredHosts = undefined;
