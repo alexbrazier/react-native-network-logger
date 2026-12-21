@@ -111,8 +111,6 @@ describe('singleton logger', () => {
     // @ts-ignore
     expect(logger.requests).toEqual([]);
     // @ts-ignore
-    expect(logger.xhrIdMap).toEqual(new Map());
-    // @ts-ignore
     expect(logger.maxRequests).toBe(LOGGER_MAX_REQUESTS);
     // @ts-ignore
     expect(logger.ignoredHosts).toBeUndefined();

@@ -1,3 +1,4 @@
+import LeakDetector from 'jest-leak-detector';
 import XHRInterceptor from '../XHRInterceptor';
 import { warn } from '../utils/logger';
 import Logger from '../Logger';
@@ -195,8 +196,6 @@ describe('disableXHRInterception', () => {
     expect(logger.requests).toEqual([]);
     // @ts-ignore
     expect(logger.latestRequestUpdatedAt).toEqual(0);
-    // @ts-ignore
-    expect(logger.xhrIdMap).toEqual(new Map());
   });
 
   it('should set options after re-enabling', () => {
@@ -238,6 +237,29 @@ describe('getRequests', () => {
   });
 });
 
+it('releases XHRs when requests are evicted or cleared', async () => {
+  const logger = new Logger();
+  logger.enableXHRInterception({ maxRequests: 1 });
+  const open = jest.mocked(XHRInterceptor.setOpenCallback).mock.calls[0][0];
+  const trackRequest = () => {
+    const xhr = {};
+    open('GET', 'https://example.com', xhr);
+    return new LeakDetector(xhr);
+  };
+
+  try {
+    const evicted = trackRequest();
+    const cleared = trackRequest();
+    expect(logger.getRequests()).toHaveLength(1);
+    expect(await evicted.isLeaking()).toBe(false);
+
+    logger.clearRequests();
+    expect(await cleared.isLeaking()).toBe(false);
+  } finally {
+    logger.disableXHRInterception();
+  }
+});
+
 describe('clearRequests', () => {
   it('should clear the requests', () => {
     jest.useFakeTimers();
@@ -277,12 +299,6 @@ describe('getRequest', () => {
     // @ts-expect-error
     logger.requests = requests;
     // @ts-expect-error
-    logger.xhrIdMap = new Map([
-      [1, () => requests.findIndex((r) => r.id === `${1}`)],
-      [2, () => requests.findIndex((r) => r.id === `${2}`)],
-      [3, () => requests.findIndex((r) => r.id === `${3}`)],
-    ]);
-    // @ts-expect-error
     const result = logger.getRequest(1);
     expect(result).toBe(requests[2]);
   });
@@ -292,12 +308,6 @@ describe('getRequest', () => {
     const requests = [{ id: `3` }, { id: `2` }, { id: `1` }];
     // @ts-expect-error
     logger.requests = requests;
-    // @ts-expect-error
-    logger.xhrIdMap = new Map([
-      [1, () => requests.findIndex((r) => r.id === `${1}`)],
-      [2, () => requests.findIndex((r) => r.id === `${2}`)],
-      [3, () => requests.findIndex((r) => r.id === `${3}`)],
-    ]);
     // @ts-expect-error
     const result = logger.getRequest(3);
     expect(result).toBe(requests[0]);
